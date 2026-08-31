@@ -8,10 +8,11 @@ const formatDate = (iso: string) => {
 
 interface Props {
   transactions: Transaction[];
+  onEdit: (transaction: Transaction) => void;
   onDelete: (id: number) => void;
 }
 
-export function TransactionList({ transactions, onDelete }: Props) {
+export function TransactionList({ transactions, onEdit, onDelete }: Props) {
   if (transactions.length === 0) {
     return <p className="empty-state">거래 내역이 없습니다.</p>;
   }
@@ -29,9 +30,14 @@ export function TransactionList({ transactions, onDelete }: Props) {
             {t.type === "EXPENSE" ? "-" : "+"}
             {formatWon(t.amount)}
           </span>
-          <button type="button" className="transaction-list__delete" onClick={() => onDelete(t.id)} aria-label="삭제">
-            ✕
-          </button>
+          <div className="transaction-list__actions">
+            <button type="button" className="transaction-list__edit" onClick={() => onEdit(t)} aria-label="수정">
+              ✎
+            </button>
+            <button type="button" className="transaction-list__delete" onClick={() => onDelete(t.id)} aria-label="삭제">
+              ✕
+            </button>
+          </div>
         </li>
       ))}
     </ul>
