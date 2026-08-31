@@ -1,0 +1,23 @@
+services:
+  server:
+    build: ./server
+    environment:
+      DATABASE_URL: file:/data/dev.db
+      PORT: "4000"
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    volumes:
+      - server_data:/data
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+
+  client:
+    build: ./client
+    depends_on:
+      - server
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  server_data:
