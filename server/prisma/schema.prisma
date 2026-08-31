@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// SQLite has no native enum support in Prisma; "INCOME" | "EXPENSE" is
+// enforced at the application layer (see zod schemas in src/routes).
+model Category {
+  id           Int           @id @default(autoincrement())
+  name         String
+  type         String
+  color        String        @default("#6366f1")
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+
+  @@unique([name, type])
+}
+
+model Transaction {
+  id         Int      @id @default(autoincrement())
+  amount     Int
+  type       String
+  date       DateTime
+  memo       String?
+  category   Category @relation(fields: [categoryId], references: [id])
+  categoryId Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([date])
+  @@index([categoryId])
+}
