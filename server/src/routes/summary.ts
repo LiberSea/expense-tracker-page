@@ -16,7 +16,7 @@ router.get("/monthly", async (req, res) => {
   const { start, end } = monthRange(year, month);
 
   const transactions = await prisma.transaction.findMany({
-    where: { date: { gte: start, lt: end } },
+    where: { userId: req.userId, date: { gte: start, lt: end } },
     include: { category: true },
   });
 

@@ -9,15 +9,26 @@ datasource db {
 
 // SQLite has no native enum support in Prisma; "INCOME" | "EXPENSE" is
 // enforced at the application layer (see zod schemas in src/routes).
+model User {
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  categories   Category[]
+  transactions Transaction[]
+}
+
 model Category {
   id           Int           @id @default(autoincrement())
   name         String
   type         String
   color        String        @default("#6366f1")
   createdAt    DateTime      @default(now())
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       Int
   transactions Transaction[]
 
-  @@unique([name, type])
+  @@unique([userId, name, type])
 }
 
 model Transaction {
@@ -28,9 +39,12 @@ model Transaction {
   memo       String?
   category   Category @relation(fields: [categoryId], references: [id])
   categoryId Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([date])
   @@index([categoryId])
+  @@index([userId])
 }
