@@ -3,6 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { signToken } from "../auth";
 import { defaultCategories } from "../defaultCategories";
+import { requireAuth } from "../middleware/requireAuth";
 import { prisma } from "../prisma";
 
 const router = Router();
@@ -56,6 +57,12 @@ router.post("/login", async (req, res) => {
 
   const token = signToken(user.id);
   res.json({ token, user: { id: user.id, email: user.email } });
+});
+
+router.get("/me", requireAuth, async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  if (!user) return res.status(404).json({ error: "사용자를 찾을 수 없습니다." });
+  res.json({ id: user.id, email: user.email });
 });
 
 export default router;

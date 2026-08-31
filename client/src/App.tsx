@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
-import { api } from "./api/client";
+import { api, clearToken, getToken, UnauthorizedError } from "./api/client";
+import { AuthForm } from "./components/AuthForm";
 import { CategoryBreakdown } from "./components/CategoryBreakdown";
 import { MonthSelector } from "./components/MonthSelector";
 import { SummaryCards } from "./components/SummaryCards";
 import { TransactionForm } from "./components/TransactionForm";
 import { TransactionList } from "./components/TransactionList";
-import type { Category, MonthlySummary, Transaction } from "./types";
+import type { AuthUser, Category, MonthlySummary, Transaction } from "./types";
 
 function monthRangeIso(year: number, month: number) {
   const from = new Date(Date.UTC(year, month - 1, 1)).toISOString();
@@ -16,15 +17,30 @@ function monthRangeIso(year: number, month: number) {
 
 function App() {
   const now = new Date();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [summary, setSummary] = useState<MonthlySummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!getToken()) {
+      setAuthChecked(true);
+      return;
+    }
+    api
+      .me()
+      .then(setUser)
+      .catch(() => clearToken())
+      .finally(() => setAuthChecked(true));
+  }, []);
+
   const load = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
     setError(null);
     try {
@@ -38,11 +54,15 @@ function App() {
       setTransactions(txs);
       setSummary(sum);
     } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        setUser(null);
+        return;
+      }
       setError(err instanceof Error ? err.message : "데이터를 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
-  }, [year, month]);
+  }, [year, month, user]);
 
   useEffect(() => {
     load();
@@ -58,18 +78,37 @@ function App() {
     await load();
   };
 
+  const handleLogout = () => {
+    clearToken();
+    setUser(null);
+  };
+
+  if (!authChecked) {
+    return null;
+  }
+
+  if (!user) {
+    return <AuthForm onAuthenticated={setUser} />;
+  }
+
   return (
     <div className="app">
       <header className="app__header">
         <h1>가계부</h1>
-        <MonthSelector
-          year={year}
-          month={month}
-          onChange={(y, m) => {
-            setYear(y);
-            setMonth(m);
-          }}
-        />
+        <div className="app__header-controls">
+          <MonthSelector
+            year={year}
+            month={month}
+            onChange={(y, m) => {
+              setYear(y);
+              setMonth(m);
+            }}
+          />
+          <span className="app__user">{user.email}</span>
+          <button type="button" className="app__logout" onClick={handleLogout}>
+            로그아웃
+          </button>
+        </div>
       </header>
 
       {error && <p className="app__error">{error}</p>}
